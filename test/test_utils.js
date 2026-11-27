@@ -9,6 +9,24 @@ let Buffer = buffer.Buffer;
 
 suite('utils', () => {
 
+  test('TextEncoder encodeInto: what fits, said as read', () => {
+    let enc = new (require('../lib/encoding').TextEncoder)();
+    assert.deepEqual(enc.encodeInto('x'.repeat(10), new Uint8Array(4)), {read: 4, written: 4});
+    assert.deepEqual(enc.encodeInto('ab\u20ac', new Uint8Array(4)), {read: 2, written: 2});
+    assert.deepEqual(enc.encodeInto('a\ud83d\ude00b', new Uint8Array(8)), {read: 4, written: 6});
+    assert.deepEqual(Array.from(enc.encode('a\u00e9\u20ac\ud83d\ude00')), Array.from(Buffer.from('a\u00e9\u20ac\ud83d\ude00')));
+  });
+
+  test('a string longer than the encoding buffer, written whole', () => {
+    for (let n of [4095, 4096, 4097, 20000]) {
+      let s = '\u00e9'.repeat(n);
+      let tap = new utils.Tap(new Uint8Array(3 * n + 10));
+      tap.writeString(s);
+      tap.pos = 0;
+      assert.equal(tap.readString(), s);
+    }
+  });
+
   test('capitalize', () => {
     assert.equal(utils.capitalize('abc'), 'Abc');
     assert.equal(utils.capitalize(''), '');
